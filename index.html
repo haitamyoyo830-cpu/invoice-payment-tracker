@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice Payment Tracker</title>
+  <meta name="description" content="Track invoices, due dates, and partial payments in your browser. See what's outstanding and overdue, and export to CSV.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="tool-head">
+    <div>
+      <h1>Invoice Payment Tracker</h1>
+      <p class="lede">Record invoices and the payments you receive. See what’s still owed and what’s overdue.</p>
+    </div>
+    <div class="button-row">
+      <button type="button" class="button" id="demo-button">Load demo</button>
+      <button type="button" class="button" id="export-button">Export CSV</button>
+      <button type="button" class="button button--primary" id="add-button">Add invoice</button>
+    </div>
+  </header>
+
+  <main>
+    <noscript><p class="alert">This tool needs JavaScript. Turn it on for this page and reload.</p></noscript>
+    <div id="storage-alert" class="alert" role="alert" hidden></div>
+
+    <div id="message" class="message" hidden>
+      <p id="message-text" role="status"></p>
+      <button type="button" class="link-button" id="undo-button" hidden>Undo</button>
+    </div>
+
+    <section class="stats" aria-label="Totals">
+      <div class="stat"><p class="stat-label">Outstanding</p><p class="stat-value" id="stat-outstanding">–</p><p class="hint" id="stat-outstanding-note"></p></div>
+      <div class="stat stat--bad"><p class="stat-label">Overdue</p><p class="stat-value" id="stat-overdue">–</p><p class="hint" id="stat-overdue-note"></p></div>
+      <div class="stat stat--good"><p class="stat-label">Collected</p><p class="stat-value" id="stat-collected">–</p><p class="hint">All payments recorded</p></div>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <div class="panel-head">
+        <h2 id="list-title">Invoices</h2>
+        <div class="toolbar">
+          <div class="chips" role="group" aria-label="Show invoices" id="filters">
+            <button type="button" class="chip" data-filter="outstanding">Outstanding</button>
+            <button type="button" class="chip" data-filter="overdue">Overdue</button>
+            <button type="button" class="chip" data-filter="paid">Paid</button>
+            <button type="button" class="chip" data-filter="all">All</button>
+          </div>
+          <label class="currency">Currency
+            <select id="currency">
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="GBP">GBP</option>
+              <option value="MAD">MAD</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data invoices">
+          <thead>
+            <tr>
+              <th scope="col">Invoice</th>
+              <th scope="col">Client</th>
+              <th scope="col">Due</th>
+              <th scope="col" class="num">Total</th>
+              <th scope="col" class="num">Paid</th>
+              <th scope="col" class="num">Balance</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="invoice-rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden></p>
+    </section>
+  </main>
+
+  <footer class="tool-foot">
+    <p>Saved only in this browser, on this device. Use Export CSV to keep a copy.</p>
+  </footer>
+
+  <dialog id="invoice-dialog" aria-labelledby="invoice-dialog-title">
+    <form id="invoice-form" method="dialog" novalidate>
+      <h2 id="invoice-dialog-title">Add invoice</h2>
+      <div class="field-grid">
+        <div class="field"><label for="f-number">Invoice number</label><input id="f-number" name="number" maxlength="40" autocomplete="off"><p class="error" data-error="number"></p></div>
+        <div class="field"><label for="f-amount">Total</label><input id="f-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="1200.00"><p class="error" data-error="amount"></p></div>
+        <div class="field field--wide"><label for="f-client">Client</label><input id="f-client" name="client" maxlength="120" autocomplete="off"><p class="error" data-error="client"></p></div>
+        <div class="field"><label for="f-issue">Issue date</label><input id="f-issue" name="issueDate" type="date"><p class="error" data-error="issueDate"></p></div>
+        <div class="field"><label for="f-due">Due date</label><input id="f-due" name="dueDate" type="date"><p class="error" data-error="dueDate"></p></div>
+        <div class="field field--wide"><label for="f-notes">Notes <span class="hint">(optional)</span></label><textarea id="f-notes" name="notes" maxlength="2000" rows="2"></textarea></div>
+      </div>
+      <div class="button-row">
+        <button type="button" class="button" data-close>Cancel</button>
+        <button type="submit" class="button button--primary" value="save">Save invoice</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="payment-dialog" aria-labelledby="payment-dialog-title">
+    <form id="payment-form" method="dialog" novalidate>
+      <h2 id="payment-dialog-title">Payments</h2>
+      <p id="payment-summary"></p>
+      <ul class="payments" id="payment-list"></ul>
+      <h3>Record a payment</h3>
+      <div class="field-grid">
+        <div class="field"><label for="p-amount">Amount received</label><input id="p-amount" name="amount" inputmode="decimal" autocomplete="off"><p class="error" data-error="amount"></p></div>
+        <div class="field"><label for="p-date">Date</label><input id="p-date" name="date" type="date"><p class="error" data-error="date"></p></div>
+        <div class="field field--wide"><label for="p-note">Note <span class="hint">(optional, e.g. bank transfer)</span></label><input id="p-note" name="note" maxlength="200" autocomplete="off"></div>
+      </div>
+      <div class="button-row">
+        <button type="button" class="button" data-close>Close</button>
+        <button type="submit" class="button button--primary" value="save" id="payment-save">Record payment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="core.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

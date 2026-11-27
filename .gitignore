@@ -1,0 +1,8 @@
+# CSV exports hold real client details, so keep them out of Git.
+invoices-*.csv
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
